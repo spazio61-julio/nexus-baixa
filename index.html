@@ -80,6 +80,50 @@
   #config .linha { display:flex; gap:10px; margin-top:22px; flex-wrap:wrap; }
   #config .msg { margin-top:14px; font-size:15px; min-height:20px; }
   #config .info { margin-top:16px; font-size:13px; color:var(--texto2); }
+  /* confirmação da baixa */
+  #confirma, #faltam { position:fixed; inset:0; z-index:12; display:none; background:rgba(10,12,14,.94); }
+  #confirma { align-items:center; justify-content:center; padding:18px; }
+  #confirma .card { width:min(720px,100%); background:#1B1E21; border:2px solid var(--lima); border-radius:20px;
+                    padding:22px 26px; text-align:center; }
+  #confirma .mod { display:flex; align-items:baseline; justify-content:center; gap:16px; }
+  #confirma .mod .rot { font-size:min(5vw,30px); font-weight:800; color:var(--texto2); letter-spacing:2px; }
+  #confirma .mod .num { font-size:min(30vw,170px); font-weight:900; line-height:1; color:var(--lima); }
+  #confirma .modnome { font-size:min(4.4vw,24px); font-weight:700; margin-top:2px; }
+  #confirma hr { border:0; border-top:1px solid #333; margin:16px 0; }
+  #confirma .peca { font-size:min(6vw,36px); font-weight:800; }
+  #confirma .det { font-size:min(4vw,22px); color:var(--texto2); margin-top:6px; }
+  #confirma .amb { font-size:min(3.6vw,19px); color:var(--texto2); margin-top:10px; }
+  #confirma .alerta { font-size:16px; color:#FFC46B; margin-top:10px; }
+  #confirma .botoes { display:flex; gap:14px; margin-top:22px; }
+  #confirma .botoes button { border:0; border-radius:14px; font-size:min(5vw,26px); font-weight:800; padding:22px 10px; }
+  #cfOk { flex:2.2; background:var(--ok); color:#fff; }
+  #cfNao { flex:1; background:#3A3F45; color:var(--texto); }
+
+  /* o que falta */
+  #faltam { flex-direction:column; background:var(--fundo); }
+  #faltam .cab { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 14px;
+                 background:#1B1E21; border-bottom:1px solid #2C3136; }
+  #faltam h2 { margin:0 8px 0 0; font-size:20px; }
+  #faltam select { font-size:15px; padding:9px; border-radius:10px; background:#121416; color:var(--texto);
+                   border:1px solid #3A4046; max-width:46vw; }
+  #faltam label { display:flex; align-items:center; gap:6px; font-size:15px; color:var(--texto2); }
+  #faltam input[type=checkbox] { width:20px; height:20px; }
+  #faltam .esp { flex:1; }
+  #ftResumo { display:flex; flex-wrap:wrap; gap:8px; padding:10px 14px; border-bottom:1px solid #2C3136; }
+  #ftResumo .chip { background:#22262A; border-radius:10px; padding:8px 12px; font-size:15px; }
+  #ftResumo .chip b { color:#FFC46B; } #ftResumo .chip.ok b { color:#7BD88F; }
+  #ftLista { flex:1; overflow:auto; padding:4px 0 30px; }
+  #ftLista .aba { padding:14px 14px 4px; font-size:13px; font-weight:800; color:var(--lima); letter-spacing:1px; }
+  #ftLista .m { display:flex; align-items:center; gap:12px; padding:10px 14px 6px; }
+  #ftLista .m .n { min-width:46px; height:46px; border-radius:12px; background:#2C3136; display:flex;
+                   align-items:center; justify-content:center; font-size:22px; font-weight:900; }
+  #ftLista .m .t { flex:1; min-width:0; font-weight:700; font-size:16px; }
+  #ftLista .m .f { font-size:14px; color:#FFC46B; white-space:nowrap; }
+  #ftLista .m.feito .n { background:var(--ok); } #ftLista .m.feito .f { color:#7BD88F; }
+  #ftLista .p { display:flex; gap:12px; padding:7px 14px 7px 72px; font-size:15px; border-bottom:1px solid #1F2326; }
+  #ftLista .p .c { font-weight:700; min-width:96px; } #ftLista .p .d { flex:1; color:var(--texto2); }
+  #ftLista .p.ok { opacity:.45; } #ftLista .p.ok .c::before { content:"✓ "; color:#7BD88F; }
+  #ftLista .vazio { padding:30px; text-align:center; color:var(--texto2); font-size:17px; }
   #toast { position:fixed; left:50%; bottom:36vh; transform:translateX(-50%); background:#2B2F33;
            border:1px solid #444; padding:12px 18px; border-radius:12px; font-size:15px; display:none;
            z-index:9; max-width:90vw; text-align:center; }
@@ -95,6 +139,7 @@
   <div id="lote"><div class="n">Aponte para a etiqueta</div><div class="p">nenhum lote lido ainda</div></div>
   <div id="net"><i></i><span>online</span></div>
   <button class="bt" id="btLuz" style="display:none">💡 Luz</button>
+  <button class="bt" id="btFaltam">📋 Faltam</button>
   <button class="bt" id="btDigitar">⌨ Digitar</button>
   <button class="bt" id="btConfig">⚙</button>
 </div>
@@ -104,6 +149,30 @@
 
 <div id="aviso"><div class="ic"></div><div class="t1"></div><div class="t2"></div><div class="t3"></div>
   <div class="toque"></div></div>
+
+<div id="confirma"><div class="card">
+  <div class="mod"><span class="rot">MÓDULO</span><span class="num" id="cnNum"></span></div>
+  <div class="modnome" id="cnMod"></div>
+  <hr>
+  <div class="peca" id="cnPeca"></div>
+  <div class="det" id="cnDet"></div>
+  <div class="amb" id="cnAmb"></div>
+  <div class="alerta" id="cnAlerta"></div>
+  <div class="botoes"><button id="cfOk">✓ CONFIRMAR BAIXA</button><button id="cfNao">Cancelar</button></div>
+</div></div>
+
+<div id="faltam">
+  <div class="cab">
+    <h2>O que falta</h2>
+    <select id="ftLote"></select>
+    <label><input type="checkbox" id="ftTodas"> mostrar as baixadas</label>
+    <div class="esp"></div>
+    <button class="bt" id="ftAtualizar">⟳ Atualizar</button>
+    <button class="bt lig" id="ftFechar">Fechar</button>
+  </div>
+  <div id="ftResumo"></div>
+  <div id="ftLista"></div>
+</div>
 
 <div id="inicio">
   <h1><b>NEXUS</b> · Baixa de peças</h1>
@@ -202,6 +271,10 @@ function esc(s) {
 }
 
 // ============================================================== lotes guardados
+function loteGuardado(nome) {          // listas antigas (sem módulo) são baixadas de novo
+  const l = lotes[norm(nome)];
+  return l && l.v === 2 ? l : null;
+}
 function guardarLote(l) {
   if (!l || !l.nome) return;
   lotes[norm(l.nome)] = l;
@@ -229,12 +302,12 @@ function marcarLocal(qr, quando) {
 }
 function mostrarTopo() {
   if (!atual) return;
-  const l = lotes[norm(atual.lote)];
+  const l = loteGuardado(atual.lote);
   $("lote").querySelector(".n").textContent = atual.lote;
   if (!l) { $("lote").querySelector(".p").textContent = atual.aba || ""; return; }
   const p = progresso(l, atual.aba);
   $("lote").querySelector(".p").textContent =
-    `${atual.aba}: ${p.fa} de ${p.ta}   ·   lote: ${p.fl} de ${p.tl} peças`;
+    `${atual.aba}: ${p.fa} de ${p.ta}   ·   lote: ${p.fl} de ${p.tl} peças   ·   faltam ${p.tl - p.fl}`;
   $("barraProg").firstElementChild.style.width = (p.tl ? (100 * p.fl / p.tl) : 0) + "%";
 }
 
@@ -305,7 +378,7 @@ let audio = null;
 function som(tipo) {
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const seq = { ok: [[1500, .10]], guardada: [[1100, .08], [1500, .08]],
+    const seq = { lido: [[1250, .07]], ok: [[1500, .10]], guardada: [[1100, .08], [1500, .08]],
                   aviso: [[880, .14], [880, .14]], erro: [[300, .22], [210, .32]] }[tipo] || [];
     let t = audio.currentTime;
     for (const [f, d] of seq) {
@@ -319,7 +392,7 @@ function som(tipo) {
   } catch (e) {}
 }
 function vibrar(tipo) {
-  try { navigator.vibrate && navigator.vibrate({ ok: 70, guardada: 70, aviso: [120, 80, 120], erro: [250, 100, 250] }[tipo] || 0); }
+  try { navigator.vibrate && navigator.vibrate({ lido: 40, ok: 70, guardada: 70, aviso: [120, 80, 120], erro: [250, 100, 250] }[tipo] || 0); }
   catch (e) {}
 }
 
@@ -334,7 +407,9 @@ function chamar(pedido, ms) {
 }
 
 function textoPeca(r) {
-  return r.peca ? [r.peca.nome, r.peca.medidas, r.peca.ambiente].filter(Boolean).join(" · ") : "";
+  if (!r.peca) return "";
+  return [r.peca.modulo && r.peca.modulo.num ? `Mód. ${r.peca.modulo.num}` : "", r.peca.nome, r.peca.medidas,
+          r.peca.ambiente].filter(Boolean).join(" · ");
 }
 
 /** Aplica a resposta do Google (atualiza lote guardado, histórico e, se pedido, a tela). */
@@ -355,7 +430,7 @@ function aplicar(r, leitura, qr, mostrar) {
   else avisar("erro", r.status === "nao_encontrada" ? "Peça não está no lote" : "Não deu para dar baixa", qr.codigo, r.msg || "");
 }
 function progressoTxt(qr, aba) {
-  const l = lotes[norm(qr.lote)];
+  const l = loteGuardado(qr.lote);
   if (!l) return aba || "";
   const p = progresso(l, aba);
   return `${aba}: ${p.fa} de ${p.ta}   ·   lote ${p.fl} de ${p.tl}`;
@@ -376,7 +451,7 @@ async function bombear() {
     while (fila.length) {
       const leitura = fila[0];
       const q0 = lerQr(leitura.qr);
-      const semLista = !!q0 && !lotes[norm(q0.lote)];          // lote novo: traz a lista junto
+      const semLista = !!q0 && !loteGuardado(q0.lote);          // lote novo: traz a lista junto
       let r;
       try {
         r = await chamar({ acao: "baixa", qr: leitura.qr, id: leitura.id, quando: leitura.quando, lista: semLista },
@@ -418,64 +493,172 @@ function aoLer(texto) {
 async function tratar(texto) {
   const qr = lerQr(texto);
   if (!qr) { avisar("erro", "QR não reconhecido", "Não é uma etiqueta do NEXUS", String(texto).slice(0, 80)); return; }
-  const leitura = { id: novoId(), qr: texto, quando: Date.now() };
   atual = { lote: qr.lote, aba: qr.ambiente };
-  const l = lotes[norm(qr.lote)];
-  const achou = l && acharLocal(l, qr);
+  let l = loteGuardado(qr.lote);
+  let achou = l && acharLocal(l, qr);
 
-  if (achou && achou.peca[2]) {                      // já tinha baixa: conferido aqui mesmo
+  if (!achou && navigator.onLine) {      // lote novo neste aparelho, ou peça que não estava na lista guardada
+    avisar("espera", l ? "Conferindo…" : "Abrindo o lote…", qr.lote,
+           l ? "" : "Na primeira peça de cada lote demora alguns segundos");
+    try {
+      const r = await chamar({ acao: "lista", qr: texto }, 90000);
+      fecharAviso();
+      if (!r.ok) {
+        const t1 = { chave: "Chave de acesso inválida", lote_nao_encontrado: "Lote não encontrado no Drive" }[r.status]
+                   || "Não deu para abrir o lote";
+        avisar("erro", t1, qr.lote, r.msg || "");
+        return;
+      }
+      atualizarListaDoLote(r.lote);
+      l = loteGuardado(qr.lote);
+      achou = l && acharLocal(l, qr);
+    } catch (e) {
+      fecharAviso();                      // sem resposta: segue com o que tiver
+    }
+  }
+  if (achou && achou.peca[2]) {          // já tinha baixa
     atual.aba = achou.aba.nome;
-    addHist({ id: leitura.id, quando: leitura.quando, codigo: qr.codigo, estado: "ja",
-              texto: `já tinha baixa ${achou.peca[3] || ""} · ${achou.peca[1]}` });
-    avisar("aviso", "Esta peça já tinha baixa", `${qr.codigo} · ${achou.peca[1]}`,
+    addHist({ id: novoId(), quando: Date.now(), codigo: qr.codigo, estado: "ja",
+              texto: `já tinha baixa ${achou.peca[3] || ""} · ${rotuloPeca(achou.peca, achou.aba.nome)}` });
+    avisar("aviso", "Esta peça já tinha baixa", `${qr.codigo} · ${achou.peca[1]}` + (achou.peca[4] ? ` · módulo ${achou.peca[4]}` : ""),
            achou.peca[3] ? `baixada em ${achou.peca[3]}` : "");
     mostrarTopo();
     return;
   }
-  if (achou) {                                       // confirma na hora e envia em segundo plano
-    achou.peca[2] = 1;
-    achou.peca[3] = dataHora(leitura.quando) + (cfg.dispositivo ? " · " + cfg.dispositivo : "");
-    Guarda.gravar("lotes", lotes);
+  if (achou) {
     atual.aba = achou.aba.nome;
-    addHist({ id: leitura.id, quando: leitura.quando, codigo: qr.codigo, estado: "enviando",
-              texto: `${achou.peca[1]} · ${achou.aba.nome}` });
-    avisar("ok", achou.peca[1], qr.codigo, progressoTxt(qr, achou.aba.nome));
     mostrarTopo();
-    enfileirar(leitura);
+    pedirConfirmacao({ texto, qr, aba: achou.aba.nome, peca: achou.peca });
     if (!atualizadosNestaSessao.has(norm(qr.lote)) && navigator.onLine) {   // traz baixas feitas por outros
       atualizadosNestaSessao.add(norm(qr.lote));
-      chamar({ acao: "lista", qr: texto }, 60000).then((r) => {
-        if (r.lote) {
-          guardarLote(r.lote);
-          for (const f of fila) { const q = lerQr(f.qr); if (q) marcarLocal(q, ""); }   // as minhas ainda na fila
-          mostrarTopo();
-        }
-      }).catch(() => {});
+      chamar({ acao: "lista", qr: texto }, 60000).then((r) => { if (r.lote) { atualizarListaDoLote(r.lote); mostrarTopo(); } })
+        .catch(() => {});
     }
     return;
   }
-  // lote ainda não guardado neste aparelho (ou peça nova no lote): pergunta ao Google
-  addHist({ id: leitura.id, quando: leitura.quando, codigo: qr.codigo, estado: "enviando", texto: qr.ambiente });
-  if (!navigator.onLine) {
-    addHistEstado(leitura.id, "guardada", "sem internet: confere quando voltar");
-    avisar("guardada", "Leitura guardada", qr.codigo, "Sem internet: a baixa é feita quando a conexão voltar");
-    enfileirar(leitura);
+  if (l) {                               // lista do lote em dia e o código não está nela
+    addHist({ id: novoId(), quando: Date.now(), codigo: qr.codigo, estado: "erro", texto: "não está no relatório do lote" });
+    avisar("erro", "Peça não está no lote", qr.codigo, `O código ${qr.codigo} não está no relatório do ${qr.lote}.`);
     return;
   }
-  avisar("espera", l ? "Conferindo…" : "Abrindo o lote…", qr.lote,
-         l ? "" : "Na primeira peça de cada lote demora alguns segundos");
-  try {
-    const r = await chamar({ acao: "baixa", qr: texto, id: leitura.id, quando: leitura.quando, lista: true }, 90000);
-    atualizadosNestaSessao.add(norm(qr.lote));
-    fecharAviso();
-    aplicar(r, leitura, qr, true);
-  } catch (e) {
-    fecharAviso();
-    addHistEstado(leitura.id, "guardada", "sem resposta: será enviada de novo");
-    avisar("guardada", "Leitura guardada", qr.codigo, "O Google não respondeu: envio de novo sozinho");
-    enfileirar(leitura);
-  }
+  // sem internet e lote ainda não guardado neste aparelho: confirma sem os detalhes
+  pedirConfirmacao({ texto, qr, aba: qr.ambiente, peca: null });
 }
+
+function atualizarListaDoLote(lote) {
+  guardarLote(lote);
+  atualizadosNestaSessao.add(norm(lote.nome));
+  for (const f of fila) { const q = lerQr(f.qr); if (q) marcarLocal(q, ""); }   // as minhas ainda na fila
+}
+
+function rotuloPeca(p, aba) {
+  return [p[4] ? `Mód. ${p[4]}` : "", p[1], aba].filter(Boolean).join(" · ");
+}
+
+// ---------------------------------------------------------------- confirmação
+let pendente = null;
+function pedirConfirmacao(info) {
+  pendente = info;
+  const p = info.peca;
+  $("cnNum").textContent = p && p[4] ? p[4] : "?";
+  $("cnMod").textContent = p ? (p[5] || "peça sem módulo no relatório") : "";
+  $("cnPeca").textContent = p ? p[1] : info.qr.codigo;
+  $("cnDet").textContent = p ? [info.qr.codigo, p[6], p[7]].filter(Boolean).join("  ·  ") : info.qr.ambiente;
+  $("cnAmb").textContent = p ? progressoTxt(info.qr, info.aba) : info.qr.lote;
+  $("cnAlerta").textContent = p ? "" : "Sem internet e este lote ainda não foi aberto neste aparelho: " +
+    "a peça é conferida quando a conexão voltar.";
+  $("confirma").style.display = "flex";
+  ocupado = true;
+  som("lido");
+  vibrar("lido");
+}
+function fecharConfirmacao() {
+  $("confirma").style.display = "none";
+  pendente = null;
+  ocupado = false;
+}
+$("cfNao").addEventListener("click", fecharConfirmacao);
+$("cfOk").addEventListener("click", () => {
+  const info = pendente;
+  if (!info) return;
+  fecharConfirmacao();
+  const leitura = { id: novoId(), qr: info.texto, quando: Date.now() };
+  if (info.peca) {
+    info.peca[2] = 1;
+    info.peca[3] = dataHora(leitura.quando) + (cfg.dispositivo ? " · " + cfg.dispositivo : "");
+    Guarda.gravar("lotes", lotes);
+  }
+  addHist({ id: leitura.id, quando: leitura.quando, codigo: info.qr.codigo, estado: navigator.onLine ? "enviando" : "guardada",
+            texto: info.peca ? rotuloPeca(info.peca, info.aba) : `${info.qr.ambiente} · aguardando internet` });
+  enfileirar(leitura);
+  mostrarTopo();
+  avisar(info.peca ? "ok" : "guardada", "Baixa confirmada",
+         info.peca ? `Módulo ${info.peca[4] || "?"} · ${info.peca[1]} · ${info.qr.codigo}` : info.qr.codigo,
+         info.peca ? progressoTxt(info.qr, info.aba) : "será enviada quando a internet voltar", 800);
+});
+
+// ---------------------------------------------------------------- o que falta
+function abrirFaltam() {
+  const sel = $("ftLote");
+  const nomes = Object.values(lotes).filter((l) => l.v === 2).map((l) => l.nome);
+  sel.innerHTML = nomes.length ? nomes.map((n) => `<option>${esc(n)}</option>`).join("")
+                               : "<option value=''>nenhum lote lido neste aparelho</option>";
+  if (atual && nomes.some((n) => norm(n) === norm(atual.lote))) sel.value = nomes.find((n) => norm(n) === norm(atual.lote));
+  $("faltam").style.display = "flex";
+  ocupado = true;
+  desenharFaltam();
+}
+function desenharFaltam() {
+  const l = loteGuardado($("ftLote").value);
+  const todas = $("ftTodas").checked;
+  if (!l) { $("ftResumo").innerHTML = ""; $("ftLista").innerHTML = '<div class="vazio">Leia uma etiqueta para abrir um lote.</div>'; return; }
+  let fl = 0, tl = 0;
+  const chips = l.abas.map((a) => {
+    const f = a.pecas.filter((p) => p[2]).length;
+    fl += f; tl += a.pecas.length;
+    return `<div class="chip${f === a.pecas.length ? " ok" : ""}">${esc(a.nome)}: <b>faltam ${a.pecas.length - f}</b> de ${a.pecas.length}</div>`;
+  });
+  $("ftResumo").innerHTML = `<div class="chip${fl === tl ? " ok" : ""}">LOTE: <b>faltam ${tl - fl}</b> de ${tl} peças</div>` + chips.join("");
+  let html = "";
+  for (const a of l.abas) {
+    if (l.abas.length > 1) html += `<div class="aba">${esc(a.nome)}</div>`;
+    const grupos = new Map();
+    for (const p of a.pecas) {
+      const k = p[4] || 0;
+      if (!grupos.has(k)) grupos.set(k, { num: p[4], nome: p[5], pecas: [] });
+      grupos.get(k).pecas.push(p);
+    }
+    for (const g of grupos.values()) {
+      const faltam = g.pecas.filter((p) => !p[2]);
+      const feito = !faltam.length;
+      html += `<div class="m${feito ? " feito" : ""}"><div class="n">${g.num || "–"}</div>
+        <div class="t">${esc(g.nome || "Peças sem módulo")}</div>
+        <div class="f">${feito ? "✓ completo" : `faltam ${faltam.length} de ${g.pecas.length}`}</div></div>`;
+      for (const p of (todas ? g.pecas : faltam)) {
+        html += `<div class="p${p[2] ? " ok" : ""}"><div class="c">${esc(p[0])}</div>
+          <div class="d">${esc([p[1], p[6], p[7]].filter(Boolean).join(" · "))}</div></div>`;
+      }
+    }
+  }
+  $("ftLista").innerHTML = html || '<div class="vazio">Sem peças neste lote.</div>';
+}
+$("btFaltam").addEventListener("click", abrirFaltam);
+$("ftFechar").addEventListener("click", () => { $("faltam").style.display = "none"; ocupado = false; });
+$("ftLote").addEventListener("change", desenharFaltam);
+$("ftTodas").addEventListener("change", desenharFaltam);
+$("ftAtualizar").addEventListener("click", async () => {
+  const l = loteGuardado($("ftLote").value);
+  if (!l) return;
+  const b = $("ftAtualizar");
+  b.textContent = "Atualizando…";
+  try {
+    const r = await chamar({ acao: "lista", qr: `${l.nome} | - | -` }, 60000);
+    if (r.lote) { atualizarListaDoLote(r.lote); desenharFaltam(); mostrarTopo(); }
+    else toast(r.msg || "Não deu para atualizar");
+  } catch (e) { toast("Sem resposta do Google: mostrando o que está guardado no aparelho."); }
+  b.textContent = "⟳ Atualizar";
+});
+
 function addHistEstado(id, estado, texto) { atualizarHist(id, { estado, texto }); }
 
 // ============================================================== câmera (trocar este bloco no APK)
