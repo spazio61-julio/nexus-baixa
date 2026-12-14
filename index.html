@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#111315">
+<title>Baixa de peças</title>
+<style>
+  :root { --ok:#1E9E48; --aviso:#E39B00; --erro:#D13434; --guardada:#2F7DD1; --fundo:#111315;
+          --barra:rgba(17,19,21,.86); --texto:#F2F4EF; --texto2:#A9B0A4; --lima:#A8D900; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:var(--fundo); color:var(--texto);
+               font-family:system-ui, "Segoe UI", Roboto, sans-serif; overflow:hidden; user-select:none; }
+  #video { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
+  #mira { position:fixed; left:50%; top:calc(34px + (100vh - 30vh - 60px) / 2); width:min(56vw,50vh); height:min(56vw,50vh);
+          transform:translate(-50%,-50%); border-radius:22px; pointer-events:none;
+          box-shadow:0 0 0 100vmax rgba(0,0,0,.35); outline:3px solid rgba(255,255,255,.85); }
+  #mira::after { content:""; position:absolute; left:8%; right:8%; top:8%; height:2px;
+                 background:var(--lima); opacity:.8; animation:varre 1.8s ease-in-out infinite; }
+  @keyframes varre { 0%,100% { top:8%; } 50% { top:92%; } }
+
+  #topo { position:fixed; top:0; left:0; right:0; display:flex; align-items:center; gap:14px;
+          padding:10px 14px; background:var(--barra); backdrop-filter:blur(6px); }
+  #marca { font-weight:800; letter-spacing:.5px; }
+  #marca b { color:var(--lima); }
+  #lote { flex:1; min-width:0; }
+  #lote .n { font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #lote .p { font-size:13px; color:var(--texto2); }
+  #net { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--texto2); white-space:nowrap; }
+  #net i { width:10px; height:10px; border-radius:50%; background:var(--ok); display:inline-block; }
+  #net.off i { background:var(--erro); }
+  .bt { border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:var(--texto);
+        border-radius:10px; padding:9px 13px; font-size:15px; font-weight:600; }
+  .bt:active { background:rgba(255,255,255,.2); }
+  .bt.lig { background:var(--lima); color:#1B2010; border-color:var(--lima); }
+
+  #barraProg { position:fixed; left:0; right:0; top:0; height:4px; z-index:3; }
+  #barraProg div { height:100%; width:0; background:var(--lima); transition:width .3s; }
+
+  #hist { position:fixed; left:0; right:0; bottom:0; max-height:30vh; overflow:auto;
+          background:var(--barra); backdrop-filter:blur(6px); padding:6px 0; }
+  #hist .l { display:flex; align-items:center; gap:12px; padding:7px 16px; font-size:15px;
+             border-bottom:1px solid rgba(255,255,255,.06); }
+  #hist .s { width:26px; height:26px; border-radius:50%; display:flex; align-items:center;
+             justify-content:center; font-weight:900; font-size:15px; flex:none; }
+  #hist .c { font-weight:700; min-width:96px; }
+  #hist .d { flex:1; min-width:0; color:var(--texto2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #hist .h { color:var(--texto2); font-size:13px; }
+  #hist .vazio { color:var(--texto2); padding:10px 16px; font-size:14px; }
+
+  #aviso { position:fixed; inset:0; display:none; flex-direction:column; align-items:center;
+           justify-content:center; text-align:center; padding:30px; z-index:10; }
+  #aviso.ok { background:var(--ok); } #aviso.aviso { background:var(--aviso); }
+  #aviso.erro { background:var(--erro); } #aviso.guardada { background:var(--guardada); }
+  #aviso.espera { background:rgba(17,19,21,.92); }
+  #aviso .ic { font-size:min(30vw,190px); line-height:1; font-weight:900; }
+  #aviso .t1 { font-size:min(7vw,46px); font-weight:800; margin-top:10px; }
+  #aviso .t2 { font-size:min(4.6vw,28px); margin-top:10px; opacity:.95; }
+  #aviso .t3 { font-size:min(3.6vw,21px); margin-top:14px; opacity:.85; }
+  #aviso .toque { position:absolute; bottom:22px; font-size:15px; opacity:.8; }
+  .gira { width:90px; height:90px; border-radius:50%; border:8px solid rgba(255,255,255,.2);
+          border-top-color:var(--lima); animation:gira 1s linear infinite; }
+  @keyframes gira { to { transform:rotate(360deg); } }
+
+  #inicio, #config { position:fixed; inset:0; background:var(--fundo); z-index:20; display:flex;
+                     flex-direction:column; align-items:center; justify-content:center; padding:24px; }
+  #inicio h1 { font-size:34px; margin:0 0 6px; } #inicio h1 b { color:var(--lima); }
+  #inicio p { color:var(--texto2); margin:0 0 30px; font-size:17px; text-align:center; }
+  #inicio .grande { font-size:24px; padding:20px 46px; border-radius:14px; background:var(--lima);
+                    color:#1B2010; border:0; font-weight:800; }
+  #inicio .erroIni { color:#FF8B86; margin-top:22px; max-width:560px; text-align:center; font-size:16px; }
+  #config { display:none; }
+  #config .caixa { width:min(560px,100%); background:#1B1E21; border:1px solid #2C3136;
+                   border-radius:16px; padding:24px; }
+  #config h2 { margin:0 0 16px; }
+  #config label { display:block; font-size:14px; color:var(--texto2); margin:14px 0 6px; }
+  #config input { width:100%; font-size:17px; padding:12px; border-radius:10px; border:1px solid #3A4046;
+                  background:#121416; color:var(--texto); }
+  #config .linha { display:flex; gap:10px; margin-top:22px; flex-wrap:wrap; }
+  #config .msg { margin-top:14px; font-size:15px; min-height:20px; }
+  #config .info { margin-top:16px; font-size:13px; color:var(--texto2); }
+  #toast { position:fixed; left:50%; bottom:36vh; transform:translateX(-50%); background:#2B2F33;
+           border:1px solid #444; padding:12px 18px; border-radius:12px; font-size:15px; display:none;
+           z-index:9; max-width:90vw; text-align:center; }
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+<div id="mira"></div>
+<div id="barraProg"><div></div></div>
+
+<div id="topo">
+  <div id="marca"><b>NEXUS</b> · Baixa</div>
+  <div id="lote"><div class="n">Aponte para a etiqueta</div><div class="p">nenhum lote lido ainda</div></div>
+  <div id="net"><i></i><span>online</span></div>
+  <button class="bt" id="btLuz" style="display:none">💡 Luz</button>
+  <button class="bt" id="btDigitar">⌨ Digitar</button>
+  <button class="bt" id="btConfig">⚙</button>
+</div>
+
+<div id="hist"><div class="vazio">As leituras aparecem aqui.</div></div>
+<div id="toast"></div>
+
+<div id="aviso"><div class="ic"></div><div class="t1"></div><div class="t2"></div><div class="t3"></div>
+  <div class="toque"></div></div>
+
+<div id="inicio">
+  <h1><b>NEXUS</b> · Baixa de peças</h1>
+  <p>Leitor das etiquetas filetadas. A câmera fica ligada:<br>é só apontar para o QR Code.</p>
+  <button class="grande" id="btComecar">Começar</button>
+  <div class="erroIni" id="erroIni"></div>
+</div>
+
+<div id="config">
+  <div class="caixa">
+    <h2>Configurações</h2>
+    <label>Nome deste aparelho (aparece na planilha)</label>
+    <input id="cfDisp" placeholder="Ex.: Tablet filetadeira">
+    <label>Chave de acesso</label>
+    <input id="cfChave" placeholder="Chave mostrada no script (configurar)" autocomplete="off">
+    <div id="cfUrlBox">
+      <label>Endereço do serviço (URL do app da Web do Google)</label>
+      <input id="cfUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    </div>
+    <div class="linha">
+      <button class="bt lig" id="cfSalvar">Salvar</button>
+      <button class="bt" id="cfTestar">Testar conexão</button>
+      <button class="bt" id="cfLimpar">Esquecer lotes guardados</button>
+      <button class="bt" id="cfFechar">Fechar</button>
+    </div>
+    <div class="msg" id="cfMsg"></div>
+    <div class="info" id="cfInfo"></div>
+  </div>
+</div>
+
+<script>var EMBUTIDO = null;</script>
+<script>
+"use strict";
+// ============================================================== guardar no aparelho
+const Guarda = (() => {
+  const mem = {};
+  return {
+    ler(k, padrao) {
+      try { const v = localStorage.getItem("nexus_baixa_" + k); return v == null ? padrao : JSON.parse(v); }
+      catch (e) { return k in mem ? mem[k] : padrao; }
+    },
+    gravar(k, v) {
+      mem[k] = v;
+      try { localStorage.setItem("nexus_baixa_" + k, JSON.stringify(v)); } catch (e) {}
+    },
+  };
+})();
+
+const cfg = Object.assign({ url: "", chave: "", dispositivo: "Tablet" }, Guarda.ler("cfg", {}));
+const embutido = EMBUTIDO && typeof EMBUTIDO === "object" ? EMBUTIDO : null;
+if (embutido) {
+  if (embutido.url) cfg.url = embutido.url;
+  if (embutido.chave) cfg.chave = embutido.chave;
+  Guarda.gravar("cfg", cfg);
+}
+(() => {   // página fora do Google: o link traz ?u=<endereço do script>&k=<chave> (só na 1ª vez)
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get("u") || q.get("k")) {
+      if (q.get("u")) cfg.url = q.get("u");
+      if (q.get("k")) cfg.chave = q.get("k");
+      Guarda.gravar("cfg", cfg);
+      history.replaceState(null, "", location.pathname);   // tira a chave da barra de endereço
+    }
+  } catch (e) {}
+})();
+const noGoogle = !!(window.google && google.script && google.script.run);
+let lotes = Guarda.ler("lotes", {});        // nome normalizado -> {nome, abas:[{nome, pecas:[[cod,nome,ok,quando]]}]}
+let fila = Guarda.ler("fila", []);          // leituras ainda não confirmadas pelo Google
+let hist = Guarda.ler("hist", []);          // últimas leituras (tela de baixo)
+const atualizadosNestaSessao = new Set();
+let atual = null;                           // {lote, aba} da última leitura
+
+// ============================================================== util
+const $ = (id) => document.getElementById(id);
+const norm = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().toUpperCase();
+function lerQr(t) {
+  const p = String(t || "").split("|").map((s) => s.trim());
+  if (p.length !== 3 || p.some((s) => !s)) return null;
+  return { lote: p[0], ambiente: p[1], codigo: p[2] };
+}
+function novoId() {
+  try { return crypto.randomUUID(); } catch (e) {}
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+function hora(ms) {
+  const d = new Date(ms);
+  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+function dataHora(ms) {
+  const d = new Date(ms), z = (n) => String(n).padStart(2, "0");
+  return `${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`;
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+// ============================================================== lotes guardados
+function guardarLote(l) {
+  if (!l || !l.nome) return;
+  lotes[norm(l.nome)] = l;
+  Guarda.gravar("lotes", lotes);
+}
+function acharLocal(l, qr) {
+  const cod = norm(qr.codigo);
+  const abas = l.abas.slice().sort((a, b) => (norm(b.nome) === norm(qr.ambiente)) - (norm(a.nome) === norm(qr.ambiente)));
+  for (const aba of abas) for (const p of aba.pecas) if (norm(p[0]) === cod) return { aba, peca: p };
+  return null;
+}
+function progresso(l, nomeAba) {
+  let fa = 0, ta = 0, fl = 0, tl = 0;
+  for (const aba of l.abas) for (const p of aba.pecas) {
+    tl++; if (p[2]) fl++;
+    if (norm(aba.nome) === norm(nomeAba)) { ta++; if (p[2]) fa++; }
+  }
+  return { fa, ta, fl, tl };
+}
+function marcarLocal(qr, quando) {
+  const l = lotes[norm(qr.lote)];
+  const a = l && acharLocal(l, qr);
+  if (a) { a.peca[2] = 1; if (quando) a.peca[3] = quando; Guarda.gravar("lotes", lotes); }
+  return a;
+}
+function mostrarTopo() {
+  if (!atual) return;
+  const l = lotes[norm(atual.lote)];
+  $("lote").querySelector(".n").textContent = atual.lote;
+  if (!l) { $("lote").querySelector(".p").textContent = atual.aba || ""; return; }
+  const p = progresso(l, atual.aba);
+  $("lote").querySelector(".p").textContent =
+    `${atual.aba}: ${p.fa} de ${p.ta}   ·   lote: ${p.fl} de ${p.tl} peças`;
+  $("barraProg").firstElementChild.style.width = (p.tl ? (100 * p.fl / p.tl) : 0) + "%";
+}
+
+// ============================================================== tela
+let ocupado = false, timerAviso = null;
+const ICONES = { ok: "✓", aviso: "!", erro: "✕", guardada: "✓", espera: "" };
+function avisar(tipo, t1, t2, t3, ms) {
+  const a = $("aviso");
+  clearTimeout(timerAviso);
+  a.className = tipo;
+  a.style.display = "flex";
+  a.querySelector(".ic").innerHTML = tipo === "espera" ? '<div class="gira"></div>' : ICONES[tipo];
+  a.querySelector(".t1").textContent = t1 || "";
+  a.querySelector(".t2").textContent = t2 || "";
+  a.querySelector(".t3").textContent = t3 || "";
+  a.querySelector(".toque").textContent = (tipo === "erro" || tipo === "aviso") ? "toque para continuar" : "";
+  ocupado = true;
+  if (tipo !== "espera") {
+    som(tipo);
+    vibrar(tipo);
+    timerAviso = setTimeout(fecharAviso, ms || { ok: 900, guardada: 1300, aviso: 2200, erro: 2800 }[tipo]);
+  }
+}
+function fecharAviso() {
+  clearTimeout(timerAviso);
+  $("aviso").style.display = "none";
+  ocupado = false;
+}
+$("aviso").addEventListener("click", () => { if ($("aviso").className !== "espera") fecharAviso(); });
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = "none"), 5000);
+}
+
+const COR_HIST = { ok: "var(--ok)", enviando: "#59606A", guardada: "var(--guardada)", ja: "var(--aviso)", erro: "var(--erro)" };
+const SIM_HIST = { ok: "✓", enviando: "…", guardada: "⏱", ja: "!", erro: "✕" };
+function addHist(e) {
+  hist.unshift(e);
+  hist = hist.slice(0, 40);
+  Guarda.gravar("hist", hist);
+  desenharHist();
+}
+function atualizarHist(id, mudanca) {
+  const e = hist.find((h) => h.id === id);
+  if (e) { Object.assign(e, mudanca); Guarda.gravar("hist", hist); desenharHist(); }
+}
+function desenharHist() {
+  const el = $("hist");
+  if (!hist.length) { el.innerHTML = '<div class="vazio">As leituras aparecem aqui.</div>'; return; }
+  el.innerHTML = hist.map((h) => `<div class="l">
+      <div class="s" style="background:${COR_HIST[h.estado] || "#555"}">${SIM_HIST[h.estado] || "?"}</div>
+      <div class="c">${esc(h.codigo)}</div>
+      <div class="d">${esc(h.texto || "")}</div>
+      <div class="h">${hora(h.quando)}</div></div>`).join("");
+}
+function mostrarRede() {
+  const on = navigator.onLine;
+  $("net").className = on ? "" : "off";
+  $("net").querySelector("span").textContent =
+    (on ? "online" : "sem internet") + (fila.length ? ` · ${fila.length} aguardando` : "");
+}
+
+// ============================================================== som e vibração
+let audio = null;
+function som(tipo) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const seq = { ok: [[1500, .10]], guardada: [[1100, .08], [1500, .08]],
+                  aviso: [[880, .14], [880, .14]], erro: [[300, .22], [210, .32]] }[tipo] || [];
+    let t = audio.currentTime;
+    for (const [f, d] of seq) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = "square"; o.frequency.value = f;
+      g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+      o.connect(g).connect(audio.destination);
+      o.start(t); o.stop(t + d);
+      t += d + .07;
+    }
+  } catch (e) {}
+}
+function vibrar(tipo) {
+  try { navigator.vibrate && navigator.vibrate({ ok: 70, guardada: 70, aviso: [120, 80, 120], erro: [250, 100, 250] }[tipo] || 0); }
+  catch (e) {}
+}
+
+// ============================================================== comunicação com o Google
+function chamar(pedido, ms) {
+  pedido = Object.assign({ chave: cfg.chave, dispositivo: cfg.dispositivo }, pedido);
+  const req = noGoogle
+    ? new Promise((ok, falha) => google.script.run.withSuccessHandler(ok).withFailureHandler(falha).api(pedido))
+    : (cfg.url ? fetch(cfg.url, { method: "POST", body: JSON.stringify(pedido) }).then((r) => r.json())
+               : Promise.reject(new Error("Endereço do serviço não configurado")));
+  return Promise.race([req, new Promise((_, falha) => setTimeout(() => falha(new Error("tempo esgotado")), ms || 30000))]);
+}
+
+function textoPeca(r) {
+  return r.peca ? [r.peca.nome, r.peca.medidas, r.peca.ambiente].filter(Boolean).join(" · ") : "";
+}
+
+/** Aplica a resposta do Google (atualiza lote guardado, histórico e, se pedido, a tela). */
+function aplicar(r, leitura, qr, mostrar) {
+  if (r.lote) guardarLote(r.lote);
+  if (r.peca && (r.status === "baixada" || r.status === "ja")) {
+    marcarLocal(qr, r.quando);
+    atual = { lote: qr.lote, aba: r.peca.ambiente };
+  }
+  const estado = { baixada: "ok", ja: "ja" }[r.status] || "erro";
+  const texto = r.peca ? textoPeca(r) : (r.msg || "");
+  atualizarHist(leitura.id, { estado, texto: estado === "ja" ? `já tinha baixa ${r.quando || ""} · ${texto}` : texto });
+  mostrarTopo();
+  if (!mostrar) return;
+  if (r.status === "baixada") avisar("ok", r.peca.nome, `${r.peca.codigo} · ${r.peca.medidas}`, progressoTxt(qr, r.peca.ambiente));
+  else if (r.status === "ja") avisar("aviso", "Esta peça já tinha baixa", `${r.peca.codigo} · ${r.peca.nome}`, r.quando ? `baixada em ${r.quando}` : "");
+  else if (r.status === "chave") { avisar("erro", "Chave de acesso inválida", "Confira nas configurações (⚙)", ""); }
+  else avisar("erro", r.status === "nao_encontrada" ? "Peça não está no lote" : "Não deu para dar baixa", qr.codigo, r.msg || "");
+}
+function progressoTxt(qr, aba) {
+  const l = lotes[norm(qr.lote)];
+  if (!l) return aba || "";
+  const p = progresso(l, aba);
+  return `${aba}: ${p.fa} de ${p.ta}   ·   lote ${p.fl} de ${p.tl}`;
+}
+
+// ============================================================== fila (envio em segundo plano)
+let enviando = false;
+function enfileirar(leitura) {
+  fila.push(leitura);
+  Guarda.gravar("fila", fila);
+  mostrarRede();
+  bombear();
+}
+async function bombear() {
+  if (enviando || !fila.length || !navigator.onLine) return;
+  enviando = true;
+  try {
+    while (fila.length) {
+      const leitura = fila[0];
+      const q0 = lerQr(leitura.qr);
+      const semLista = !!q0 && !lotes[norm(q0.lote)];          // lote novo: traz a lista junto
+      let r;
+      try {
+        r = await chamar({ acao: "baixa", qr: leitura.qr, id: leitura.id, quando: leitura.quando, lista: semLista },
+                         semLista ? 90000 : 30000);
+      }
+      catch (e) { setTimeout(bombear, 6000); return; }             // sem conexão: tenta depois
+      if (r.status === "chave") { toast("Chave de acesso inválida: as leituras ficam guardadas. Confira em ⚙."); return; }
+      fila.shift();
+      Guarda.gravar("fila", fila);
+      const qr = lerQr(leitura.qr);
+      const antes = (hist.find((h) => h.id === leitura.id) || {}).estado;
+      aplicar(r, leitura, qr, false);
+      if (r.status === "nao_encontrada" || r.status === "lote_nao_encontrado" || r.status === "erro") {
+        toast(`Atenção: ${qr ? qr.codigo : ""} — ${r.msg || "não deu baixa"}`);
+      } else if (r.status === "ja" && antes !== "ja") {
+        toast(`${qr.codigo} já tinha baixa ${r.quando || ""}`);
+      }
+      mostrarRede();
+    }
+  } finally {
+    enviando = false;
+    mostrarRede();
+  }
+}
+window.addEventListener("online", () => { mostrarRede(); bombear(); });
+window.addEventListener("offline", mostrarRede);
+setInterval(bombear, 15000);
+
+// ============================================================== leitura
+let ultimo = { texto: "", t: 0 };
+function aoLer(texto) {
+  const agora = Date.now();
+  if (texto === ultimo.texto && agora - ultimo.t < 3500) { ultimo.t = agora; return; }  // a mesma etiqueta parada na frente
+  if (ocupado) return;
+  ultimo = { texto, t: agora };
+  tratar(texto);
+}
+
+async function tratar(texto) {
+  const qr = lerQr(texto);
+  if (!qr) { avisar("erro", "QR não reconhecido", "Não é uma etiqueta do NEXUS", String(texto).slice(0, 80)); return; }
+  const leitura = { id: novoId(), qr: texto, quando: Date.now() };
+  atual = { lote: qr.lote, aba: qr.ambiente };
+  const l = lotes[norm(qr.lote)];
+  const achou = l && acharLocal(l, qr);
+
+  if (achou && achou.peca[2]) {                      // já tinha baixa: conferido aqui mesmo
+    atual.aba = achou.aba.nome;
+    addHist({ id: leitura.id, quando: leitura.quando, codigo: qr.codigo, estado: "ja",
+              texto: `já tinha baixa ${achou.peca[3] || ""} · ${achou.peca[1]}` });
+    avisar("aviso", "Esta peça já tinha baixa", `${qr.codigo} · ${achou.peca[1]}`,
+           achou.peca[3] ? `baixada em ${achou.peca[3]}` : "");
+    mostrarTopo();
+    return;
+  }
+  if (achou) {                                       // confirma na hora e envia em segundo plano
+    achou.peca[2] = 1;
+    achou.peca[3] = dataHora(leitura.quando) + (cfg.dispositivo ? " · " + cfg.dispositivo : "");
+    Guarda.gravar("lotes", lotes);
+    atual.aba = achou.aba.nome;
+    addHist({ id: leitura.id, quando: leitura.quando, codigo: qr.codigo, estado: "enviando",
+              texto: `${achou.peca[1]} · ${achou.aba.nome}` });
+    avisar("ok", achou.peca[1], qr.codigo, progressoTxt(qr, achou.aba.nome));
+    mostrarTopo();
+    enfileirar(leitura);
+    if (!atualizadosNestaSessao.has(norm(qr.lote)) && navigator.onLine) {   // traz baixas feitas por outros
+      atualizadosNestaSessao.add(norm(qr.lote));
+      chamar({ acao: "lista", qr: texto }, 60000).then((r) => {
+        if (r.lote) {
+          guardarLote(r.lote);
+          for (const f of fila) { const q = lerQr(f.qr); if (q) marcarLocal(q, ""); }   // as minhas ainda na fila
+          mostrarTopo();
+        }
+      }).catch(() => {});
+    }
+    return;
+  }
+  // lote ainda não guardado neste aparelho (ou peça nova no lote): pergunta ao Google
+  addHist({ id: leitura.id, quando: leitura.quando, codigo: qr.codigo, estado: "enviando", texto: qr.ambiente });
+  if (!navigator.onLine) {
+    addHistEstado(leitura.id, "guardada", "sem internet: confere quando voltar");
+    avisar("guardada", "Leitura guardada", qr.codigo, "Sem internet: a baixa é feita quando a conexão voltar");
+    enfileirar(leitura);
+    return;
+  }
+  avisar("espera", l ? "Conferindo…" : "Abrindo o lote…", qr.lote,
+         l ? "" : "Na primeira peça de cada lote demora alguns segundos");
+  try {
+    const r = await chamar({ acao: "baixa", qr: texto, id: leitura.id, quando: leitura.quando, lista: true }, 90000);
+    atualizadosNestaSessao.add(norm(qr.lote));
+    fecharAviso();
+    aplicar(r, leitura, qr, true);
+  } catch (e) {
+    fecharAviso();
+    addHistEstado(leitura.id, "guardada", "sem resposta: será enviada de novo");
+    avisar("guardada", "Leitura guardada", qr.codigo, "O Google não respondeu: envio de novo sozinho");
+    enfileirar(leitura);
+  }
+}
+function addHistEstado(id, estado, texto) { atualizarHist(id, { estado, texto }); }
+
+// ============================================================== câmera (trocar este bloco no APK)
+const Leitor = (() => {
+  let stream = null, video = null, track = null, detector = null, canvas = null, ctx = null, timer = null;
+  function carregarJsQR() {
+    return new Promise((ok, falha) => {
+      if (window.jsQR) return ok();
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+      s.onload = ok; s.onerror = () => falha(new Error("não foi possível carregar o leitor de QR"));
+      document.head.appendChild(s);
+    });
+  }
+  async function quadro() {
+    if (detector) {
+      const c = await detector.detect(video);
+      return c.length ? c[0].rawValue : null;
+    }
+    const w = Math.min(800, video.videoWidth), h = Math.round(video.videoHeight * w / video.videoWidth);
+    if (!w || !h) return null;
+    canvas.width = w; canvas.height = h;
+    ctx.drawImage(video, 0, 0, w, h);
+    const r = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+    return r ? r.data : null;
+  }
+  async function iniciar(el, callback) {
+    video = el;
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    });
+    video.srcObject = stream;
+    await video.play();
+    track = stream.getVideoTracks()[0];
+    try { await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (e) {}
+    if ("BarcodeDetector" in window) {
+      try {
+        const f = await BarcodeDetector.getSupportedFormats();
+        if (f.includes("qr_code")) detector = new BarcodeDetector({ formats: ["qr_code"] });
+      } catch (e) { detector = null; }
+    }
+    if (!detector) {
+      await carregarJsQR();
+      canvas = document.createElement("canvas");
+      ctx = canvas.getContext("2d", { willReadFrequently: true });
+    }
+    const passo = async () => {
+      if (!stream) return;
+      if (video.readyState >= 2) {
+        try { const t = await quadro(); if (t) callback(t); } catch (e) {}
+      }
+      timer = setTimeout(passo, 80);
+    };
+    passo();
+  }
+  function parar() {
+    clearTimeout(timer);
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+  }
+  function temLanterna() {
+    try { const c = track && track.getCapabilities && track.getCapabilities(); return !!(c && c.torch); }
+    catch (e) { return false; }
+  }
+  async function lanterna(lig) {
+    try { await track.applyConstraints({ advanced: [{ torch: lig }] }); return true; } catch (e) { return false; }
+  }
+  return { iniciar, parar, temLanterna, lanterna, tipo: () => (detector ? "nativo" : "jsQR") };
+})();
+
+// ============================================================== tela cheia / tela acesa
+let wake = null;
+async function manterAcesa() {
+  try { if ("wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => (wake = null)); } }
+  catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { manterAcesa(); bombear(); } });
+
+// ============================================================== começar
+async function comecar() {
+  $("erroIni").textContent = "";
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+  try { document.documentElement.requestFullscreen && await document.documentElement.requestFullscreen(); } catch (e) {}
+  try {
+    await Leitor.iniciar($("video"), aoLer);
+  } catch (e) {
+    const negado = e && (e.name === "NotAllowedError" || /denied|permission/i.test(e.message || ""));
+    $("erroIni").textContent = "Não foi possível abrir a câmera: " + (e && e.message || e) + ". " +
+      (negado && noGoogle
+        ? "Dentro da página do Google a câmera costuma ser bloqueada: use o leitor no endereço próprio (veja o LEIA-ME, plano B)."
+        : "Permita o uso da câmera para este site (cadeado ao lado do endereço > Permissões > Câmera) e toque em Começar de novo.");
+    return;
+  }
+  $("inicio").style.display = "none";
+  if (Leitor.temLanterna()) $("btLuz").style.display = "";
+  manterAcesa();
+  if (!cfg.chave || (!noGoogle && !cfg.url)) abrirConfig("Informe a chave de acesso para começar.");
+  bombear();
+}
+$("btComecar").addEventListener("click", comecar);
+
+let luz = false;
+$("btLuz").addEventListener("click", async () => {
+  luz = !luz;
+  if (await Leitor.lanterna(luz)) $("btLuz").classList.toggle("lig", luz);
+});
+
+$("btDigitar").addEventListener("click", () => {
+  if (!atual) { toast("Leia ao menos uma etiqueta do lote antes de digitar um código."); return; }
+  const cod = prompt(`Código da peça (lote ${atual.lote}):`);
+  if (cod && cod.trim()) { ultimo = { texto: "", t: 0 }; tratar(`${atual.lote} | ${atual.aba} | ${cod.trim().toUpperCase()}`); }
+});
+
+// ============================================================== configurações
+function abrirConfig(msg) {
+  $("cfDisp").value = cfg.dispositivo || "";
+  $("cfChave").value = cfg.chave || "";
+  $("cfUrl").value = cfg.url || "";
+  $("cfUrlBox").style.display = noGoogle ? "none" : "";
+  $("cfMsg").textContent = msg || "";
+  $("cfMsg").style.color = "var(--texto2)";
+  $("cfInfo").textContent = `Lotes guardados neste aparelho: ${Object.keys(lotes).length}  ·  ` +
+    `leituras aguardando envio: ${fila.length}  ·  leitor: ${Leitor.tipo()}`;
+  $("config").style.display = "flex";
+  ocupado = true;
+}
+function salvarConfig() {
+  cfg.dispositivo = $("cfDisp").value.trim() || "Tablet";
+  cfg.chave = $("cfChave").value.trim();
+  if (!noGoogle) cfg.url = $("cfUrl").value.trim();
+  Guarda.gravar("cfg", cfg);
+}
+$("btConfig").addEventListener("click", () => abrirConfig());
+$("cfSalvar").addEventListener("click", () => { salvarConfig(); $("config").style.display = "none"; ocupado = false; bombear(); });
+$("cfFechar").addEventListener("click", () => { $("config").style.display = "none"; ocupado = false; });
+$("cfLimpar").addEventListener("click", () => {
+  if (!confirm("Esquecer os lotes guardados neste aparelho? (as baixas no Google não mudam)")) return;
+  lotes = {}; Guarda.gravar("lotes", lotes); atualizadosNestaSessao.clear();
+  abrirConfig("Lotes esquecidos. Eles são baixados de novo na próxima leitura.");
+});
+$("cfTestar").addEventListener("click", async () => {
+  salvarConfig();
+  $("cfMsg").style.color = "var(--texto2)";
+  $("cfMsg").textContent = "Testando…";
+  try {
+    const r = await chamar({ acao: "ping", qr: "" }, 20000);
+    $("cfMsg").style.color = r.ok ? "#7BD88F" : "#FF8B86";
+    $("cfMsg").textContent = r.ok ? "Conectado ao Google. Tudo certo." : (r.msg || "Erro");
+  } catch (e) {
+    $("cfMsg").style.color = "#FF8B86";
+    $("cfMsg").textContent = "Sem resposta: " + (e && e.message || e);
+  }
+});
+
+desenharHist();
+mostrarRede();
+</script>
+</body>
+</html>
