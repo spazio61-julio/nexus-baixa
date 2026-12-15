@@ -13,32 +13,35 @@
   html, body { margin:0; height:100%; background:var(--fundo); color:var(--texto);
                font-family:system-ui, "Segoe UI", Roboto, sans-serif; overflow:hidden; user-select:none; }
   #video { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
-  #mira { position:fixed; left:50%; top:calc(34px + (100vh - 30vh - 60px) / 2); width:min(56vw,50vh); height:min(56vw,50vh);
+  #mira { position:fixed; left:50%; top:calc(50% + 70px); width:min(70vw,52vh); height:min(70vw,52vh);
           transform:translate(-50%,-50%); border-radius:22px; pointer-events:none;
           box-shadow:0 0 0 100vmax rgba(0,0,0,.35); outline:3px solid rgba(255,255,255,.85); }
   #mira::after { content:""; position:absolute; left:8%; right:8%; top:8%; height:2px;
                  background:var(--lima); opacity:.8; animation:varre 1.8s ease-in-out infinite; }
   @keyframes varre { 0%,100% { top:8%; } 50% { top:92%; } }
 
-  #topo { position:fixed; top:0; left:0; right:0; display:flex; align-items:center; gap:14px;
-          padding:10px 14px; background:var(--barra); backdrop-filter:blur(6px); }
-  #marca { font-weight:800; letter-spacing:.5px; }
+  /* barra de cima: grande, para ler de longe */
+  #topo { position:fixed; top:0; left:0; right:0; display:flex; flex-wrap:wrap; align-items:center;
+          gap:12px 14px; padding:14px 16px 16px; background:var(--barra); backdrop-filter:blur(6px); }
+  #marca { font-weight:800; letter-spacing:.5px; font-size:22px; margin-right:auto; }
   #marca b { color:var(--lima); }
-  #lote { flex:1; min-width:0; }
-  #lote .n { font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #lote .p { font-size:13px; color:var(--texto2); }
-  #net { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--texto2); white-space:nowrap; }
-  #net i { width:10px; height:10px; border-radius:50%; background:var(--ok); display:inline-block; }
+  #lote { order:9; flex:1 1 100%; min-width:0; }
+  #lote .n { font-weight:800; font-size:min(5.6vw,30px); line-height:1.15; white-space:nowrap; overflow:hidden;
+             text-overflow:ellipsis; }
+  #lote .p { font-size:min(4.4vw,22px); color:#D7DCD2; margin-top:4px; font-weight:600; }
+  #lote .p b { color:#FFC46B; }
+  #net { display:flex; align-items:center; gap:8px; font-size:17px; color:var(--texto2); white-space:nowrap; }
+  #net i { width:14px; height:14px; border-radius:50%; background:var(--ok); display:inline-block; }
   #net.off i { background:var(--erro); }
   .bt { border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:var(--texto);
-        border-radius:10px; padding:9px 13px; font-size:15px; font-weight:600; }
+        border-radius:12px; padding:13px 18px; font-size:19px; font-weight:700; }
   .bt:active { background:rgba(255,255,255,.2); }
   .bt.lig { background:var(--lima); color:#1B2010; border-color:var(--lima); }
 
   #barraProg { position:fixed; left:0; right:0; top:0; height:4px; z-index:3; }
   #barraProg div { height:100%; width:0; background:var(--lima); transition:width .3s; }
 
-  #hist { position:fixed; left:0; right:0; bottom:0; max-height:30vh; overflow:auto;
+  #hist { display:none !important; position:fixed; left:0; right:0; bottom:0; max-height:30vh; overflow:auto;
           background:var(--barra); backdrop-filter:blur(6px); padding:6px 0; }
   #hist .l { display:flex; align-items:center; gap:12px; padding:7px 16px; font-size:15px;
              border-bottom:1px solid rgba(255,255,255,.06); }
@@ -124,7 +127,7 @@
   #ftLista .p .c { font-weight:700; min-width:96px; } #ftLista .p .d { flex:1; color:var(--texto2); }
   #ftLista .p.ok { opacity:.45; } #ftLista .p.ok .c::before { content:"✓ "; color:#7BD88F; }
   #ftLista .vazio { padding:30px; text-align:center; color:var(--texto2); font-size:17px; }
-  #toast { position:fixed; left:50%; bottom:36vh; transform:translateX(-50%); background:#2B2F33;
+  #toast { position:fixed; left:50%; bottom:6vh; transform:translateX(-50%); background:#2B2F33;
            border:1px solid #444; padding:12px 18px; border-radius:12px; font-size:15px; display:none;
            z-index:9; max-width:90vw; text-align:center; }
 </style>
@@ -306,8 +309,8 @@ function mostrarTopo() {
   $("lote").querySelector(".n").textContent = atual.lote;
   if (!l) { $("lote").querySelector(".p").textContent = atual.aba || ""; return; }
   const p = progresso(l, atual.aba);
-  $("lote").querySelector(".p").textContent =
-    `${atual.aba}: ${p.fa} de ${p.ta}   ·   lote: ${p.fl} de ${p.tl} peças   ·   faltam ${p.tl - p.fl}`;
+  $("lote").querySelector(".p").innerHTML =
+    `${esc(atual.aba)}: ${p.fa} de ${p.ta} &nbsp;·&nbsp; lote: ${p.fl} de ${p.tl} &nbsp;·&nbsp; <b>faltam ${p.tl - p.fl}</b>`;
   $("barraProg").firstElementChild.style.width = (p.tl ? (100 * p.fl / p.tl) : 0) + "%";
 }
 
@@ -509,6 +512,11 @@ async function tratar(texto) {
         avisar("erro", t1, qr.lote, r.msg || "");
         return;
       }
+      if (!r.lote || r.lote.v !== 2) {
+        avisar("erro", "Script do Google desatualizado", "A lista do lote veio sem os módulos",
+               "Cole o Código.gs novo no Apps Script e publique uma Nova versão (Gerenciar implantações).");
+        return;
+      }
       atualizarListaDoLote(r.lote);
       l = loteGuardado(qr.lote);
       achou = l && acharLocal(l, qr);
@@ -565,8 +573,9 @@ function pedirConfirmacao(info) {
   $("cnPeca").textContent = p ? p[1] : info.qr.codigo;
   $("cnDet").textContent = p ? [info.qr.codigo, p[6], p[7]].filter(Boolean).join("  ·  ") : info.qr.ambiente;
   $("cnAmb").textContent = p ? progressoTxt(info.qr, info.aba) : info.qr.lote;
-  $("cnAlerta").textContent = p ? "" : "Sem internet e este lote ainda não foi aberto neste aparelho: " +
-    "a peça é conferida quando a conexão voltar.";
+  $("cnAlerta").textContent = p ? "" : (navigator.onLine
+    ? "O Google não respondeu a tempo com a lista do lote: a peça é conferida no envio."
+    : "Sem internet e este lote ainda não foi aberto neste aparelho: a peça é conferida quando a conexão voltar.");
   $("confirma").style.display = "flex";
   ocupado = true;
   som("lido");
