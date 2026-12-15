@@ -37,6 +37,7 @@
         border-radius:12px; padding:13px 18px; font-size:19px; font-weight:700; }
   .bt:active { background:rgba(255,255,255,.2); }
   .bt.lig { background:var(--lima); color:#1B2010; border-color:var(--lima); }
+  .bt.sair { background:rgba(209,52,52,.22); border-color:rgba(255,120,120,.55); }
 
   #barraProg { position:fixed; left:0; right:0; top:0; height:4px; z-index:3; }
   #barraProg div { height:100%; width:0; background:var(--lima); transition:width .3s; }
@@ -145,6 +146,7 @@
   <button class="bt" id="btFaltam">📋 Faltam</button>
   <button class="bt" id="btDigitar">⌨ Digitar</button>
   <button class="bt" id="btConfig">⚙</button>
+  <button class="bt sair" id="btSair">✕ Sair</button>
 </div>
 
 <div id="hist"><div class="vazio">As leituras aparecem aqui.</div></div>
@@ -179,7 +181,7 @@
 
 <div id="inicio">
   <h1><b>NEXUS</b> · Baixa de peças</h1>
-  <p>Leitor das etiquetas filetadas. A câmera fica ligada:<br>é só apontar para o QR Code.</p>
+  <p id="inicioMsg">Leitor das etiquetas filetadas. A câmera fica ligada:<br>é só apontar para o QR Code.</p>
   <button class="grande" id="btComecar">Começar</button>
   <div class="erroIni" id="erroIni"></div>
 </div>
@@ -745,7 +747,10 @@ async function manterAcesa() {
   try { if ("wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => (wake = null)); } }
   catch (e) {}
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { manterAcesa(); bombear(); } });
+let fechado = true;          // câmera desligada (antes de Começar ou depois de Sair)
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { if (!fechado) manterAcesa(); bombear(); }
+});
 
 // ============================================================== começar
 async function comecar() {
@@ -763,12 +768,35 @@ async function comecar() {
     return;
   }
   $("inicio").style.display = "none";
+  fechado = false;
   if (Leitor.temLanterna()) $("btLuz").style.display = "";
   manterAcesa();
   if (!cfg.chave || (!noGoogle && !cfg.url)) abrirConfig("Informe a chave de acesso para começar.");
   bombear();
 }
 $("btComecar").addEventListener("click", comecar);
+
+/** Sair: desliga a câmera e a tela acesa e volta para a tela inicial. (O Chrome não deixa uma
+ *  página fechar a própria aba; quando dá, ela fecha.) */
+async function sair() {
+  if (fila.length && !confirm(`Há ${fila.length} baixa(s) esperando internet. Elas ficam guardadas no ` +
+                              `tablet e são enviadas na próxima vez que o leitor abrir. Sair mesmo?`)) return;
+  if (pendente) fecharConfirmacao();
+  $("faltam").style.display = "none";
+  $("config").style.display = "none";
+  fecharAviso();
+  Leitor.parar();
+  fechado = true;
+  try { if (wake) await wake.release(); } catch (e) {}
+  wake = null;
+  luz = false;
+  $("btLuz").classList.remove("lig");
+  $("btLuz").style.display = "none";
+  try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+  try { window.close(); } catch (e) {}
+  $("inicioMsg").innerHTML = "Leitor fechado: a câmera foi desligada.<br>Toque em Começar para ler de novo.";
+  $("inicio").style.display = "flex";
+}
 
 let luz = false;
 $("btLuz").addEventListener("click", async () => {
@@ -802,6 +830,7 @@ function salvarConfig() {
   Guarda.gravar("cfg", cfg);
 }
 $("btConfig").addEventListener("click", () => abrirConfig());
+$("btSair").addEventListener("click", sair);
 $("cfSalvar").addEventListener("click", () => { salvarConfig(); $("config").style.display = "none"; ocupado = false; bombear(); });
 $("cfFechar").addEventListener("click", () => { $("config").style.display = "none"; ocupado = false; });
 $("cfLimpar").addEventListener("click", () => {
